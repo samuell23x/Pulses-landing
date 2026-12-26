@@ -1,52 +1,255 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Pulses – Mensagens com Presença ao Vivo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulses — Live presence app</title>
+<meta name="description" content="Pulses is a live presence social network. See who is online now, send a signal in the Square, and talk — with short memory and no server profile.">
 <style>
-  :root {
-    --primary: #1C4F2D;
-    --accent: #FFC107;
-    --bg: #f9f9f9;
-    --text: #333;
-    --black: #000000;
-    --font-base: 'Helvetica Neue', Arial, sans-serif;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: var(--font-base); background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
-  header { background: var(--primary); color: #fff; text-align: center; padding: 4rem 1rem; }
-  header h1 { font-size: 3rem; margin-bottom: 0.5rem; }
-  header p { font-size: 1.25rem; max-width: 600px; margin: 0 auto; }
-  section { padding: 3rem 1rem; max-width: 1200px; margin: 0 auto; }
-  .features { display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; }
-  .feature { flex: 1 1 280px; background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
-  .feature h3 { color: var(--primary); margin-bottom: 0.75rem; }
-  .feature p { font-size: 0.95rem; color: var(--text); }
-  .cta { text-align: center; margin-top: 2rem; }
-  .cta a { display: inline-block; background: var(--accent); color: #000; padding: 0.75rem 1.5rem; border-radius: 30px; font-weight: 600; text-decoration: none; transition: background 0.3s; }
-  .cta a:hover { background: #e0a500; }
-  footer { background: var(--black); color: #fff; text-align: center; padding: 1rem; font-size: 0.9rem; }
-  @media (max-width: 768px) { header h1 { font-size: 2.5rem; } .features { flex-direction: column; } }
+:root{--bg:#04120c;--card:#0a2417;--card2:#0d2d1d;--mint:#3dffb0;--mint2:#17d98a;--text:#eafff3;--muted:#a7c9b6;--line:rgba(61,255,176,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#0e3a24 0,var(--bg) 55%);color:var(--text);line-height:1.6}
+a{color:var(--mint);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(4,18,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:16px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.35rem;color:var(--text)}
+.logo svg{width:32px;height:32px}
+.slogan{font-size:.68rem;letter-spacing:.22em;color:var(--mint);font-weight:700}
+.nav nav{margin-left:auto;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.nav nav a{color:var(--muted);font-size:.95rem}
+.nav nav a:hover{color:var(--mint)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{background:transparent;border:0;color:var(--muted);padding:6px 12px;cursor:pointer;font-weight:700;font-size:.85rem}
+.lang button.on{background:var(--mint);color:#03240f}
+.btn{display:inline-block;background:var(--mint);color:#03240f;font-weight:800;padding:12px 22px;border-radius:999px}
+.btn:hover{background:var(--mint2)}
+.btn.ghost{background:transparent;color:var(--mint);border:1px solid var(--mint)}
+.btn.small{padding:8px 16px;font-size:.9rem}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:72px 0 56px}
+.badge{display:inline-block;border:1px solid var(--line);color:var(--mint);border-radius:999px;padding:5px 14px;font-size:.72rem;letter-spacing:.2em;font-weight:700;margin-bottom:18px}
+h1{font-size:clamp(3rem,8vw,5.2rem);line-height:1.02;letter-spacing:-.02em}
+.tagline{font-size:1.3rem;color:var(--mint);font-weight:600;margin:14px 0}
+.hero p.lead{color:var(--muted);font-size:1.08rem;max-width:34rem}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 14px}
+.note{color:var(--muted);font-size:.9rem}
+.radar-card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:24px;padding:26px;text-align:center}
+.radar{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:6px auto 16px;border-radius:50%;border:1px solid var(--line);background:radial-gradient(circle,rgba(61,255,176,.14) 0 18%,transparent 19%),radial-gradient(circle,transparent 0 38%,rgba(61,255,176,.12) 39% 40%,transparent 41%),radial-gradient(circle,transparent 0 68%,rgba(61,255,176,.12) 69% 70%,transparent 71%)}
+.radar::before,.radar::after{content:"";position:absolute;background:rgba(61,255,176,.15)}
+.radar::before{left:50%;top:0;width:1px;height:100%}
+.radar::after{top:50%;left:0;height:1px;width:100%}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(61,255,176,.45),transparent 70deg);animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.dot.you{left:calc(50% - 7px);top:calc(50% - 7px);width:14px;height:14px;background:#fff}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mint);font-weight:800;letter-spacing:.14em;font-size:.78rem}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.radar-card .freq{color:var(--muted);font-size:.92rem;margin-top:6px}
+.radar-card .code{color:var(--mint);font-weight:700}
+section{padding:56px 0}
+h2{font-size:clamp(1.9rem,4.5vw,2.7rem);line-height:1.15;max-width:44rem}
+.sub{color:var(--muted);margin:14px 0 34px;max-width:42rem;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:24px}
+.card .num{color:var(--mint);font-weight:800;letter-spacing:.12em;font-size:.85rem}
+.card h3{margin:10px 0 8px;font-size:1.15rem}
+.card p{color:var(--muted);font-size:.97rem}
+.icon{width:40px;height:40px;border-radius:12px;background:rgba(61,255,176,.12);display:flex;align-items:center;justify-content:center;color:var(--mint);font-size:1.2rem}
+.privacy{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:start}
+.idcard{background:#03130b;border:1px solid var(--line);border-radius:20px;padding:24px;font-size:.98rem}
+.idcard div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px dashed rgba(61,255,176,.15)}
+.idcard div:last-child{border-bottom:0}
+.idcard span{color:var(--muted)}
+.idcard b{color:var(--mint);text-align:right}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+details p{color:var(--muted);margin-top:10px}
+.final{text-align:center;padding:72px 0}
+.final h2{margin:0 auto}
+.final .tagline{margin:16px auto 28px}
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);font-size:.92rem}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+footer nav{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:820px){.hero,.privacy{grid-template-columns:1fr}.nav nav a{display:none}.nav nav a.btn{display:inline-block}}
+@media(prefers-reduced-motion:reduce){.sweep,.live i{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Pulses</h1>
-  <p>Mensagens instantâneas com presença ao vivo e memória curta. Conecte, converse e deixe o resto para a natureza.</p>
-</header>
-<section>
-  <h2 style="text-align:center;color:var(--primary);">O que é Pulses?</h2>
-  <p style="text-align:center;max-width:800px;margin:0 auto 2rem;">
-    Pulses é um aplicativo de mensagens que combina a simplicidade de um chat com a urgência de uma conversa real. Mensagens desaparecem em 24 h, salas mantêm apenas as 500 mais recentes, e o “Sinal da Praça” dura apenas 2 h. Sem feeds infinitos, sem comentários – apenas o que importa: você e quem você escolhe.
-  </p>
-  <div class="features">
-    <div class="feature"><h3>Presença ao Vivo</h3><p>Veja quando seus contatos estão online e responda instantaneamente.</p></div>
-    <div class="feature"><h3>Memória Curta</h3><p>Mensagens desaparecem em 24 h. Menos spam, mais foco.</p></div>
-    <div class="feature"><h3>Segurança</h3><p>Criptografia de ponta a ponta e controle total sobre quem vê suas mensagens.</p></div>
-  </div>
-  <div class="cta"><a href="https://pulso-chi-beryl.vercel.app" target="_blank">Baixe agora</a></div>
+<header><div class="wrap nav">
+<a class="logo" href="#top" aria-label="Pulses — home">
+<svg viewBox="0 0 24 24" fill="none" stroke="#3dffb0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></svg>
+<span>Pulses<br><span class="slogan" data-i18n="slogan">LIVE ONLY, RIGHT NOW</span></span></a>
+<nav>
+<a href="#how" data-i18n="navHow">How it works</a>
+<a href="#features" data-i18n="navFeat">Features</a>
+<a href="#privacy" data-i18n="navPriv">Privacy</a>
+<a href="#faq" data-i18n="navFaq">Questions</a>
+<span class="lang" role="group" aria-label="Language">
+<button id="btnEN" class="on" onclick="setLang('en')">EN</button>
+<button id="btnPT" onclick="setLang('pt')">PT</button>
+</span>
+<a class="btn small" href="https://pulso-chi-beryl.vercel.app" data-i18n="installFree">Install free</a>
+</nav>
+</div></header>
+
+<main id="top" class="wrap">
+<div class="hero">
+<div>
+<span class="badge" data-i18n="badge">LIVE PRESENCE SOCIAL NETWORK</span>
+<h1>Pulses.</h1>
+<p class="tagline" data-i18n="tagline">Simple and well done beats never starting.</p>
+<p class="lead" data-i18n="lead">Whoever is online now talks now. Send a signal in the Square, show up on other people's radar, and start a live conversation — or an encrypted message kept for 24 hours. Your network, groups and chats live only on your device.</p>
+<div class="cta">
+<a class="btn" href="https://pulso-chi-beryl.vercel.app" data-i18n="openBrowser">Open in browser</a>
+<a class="btn ghost" href="https://pulso-chi-beryl.vercel.app" data-i18n="installPhones">Install on Android and iPhone</a>
+</div>
+<p class="note" data-i18n="freeNote">Free to start · no account, no IP, no server sign-up</p>
+</div>
+<div class="radar-card" aria-hidden="true">
+<div class="live"><i></i><span data-i18n="liveNow">LIVE NOW</span></div>
+<div class="radar"><div class="sweep"></div>
+<span class="dot you"></span>
+<span class="dot" style="left:24%;top:30%"></span>
+<span class="dot" style="left:72%;top:22%"></span>
+<span class="dot" style="left:66%;top:74%"></span>
+<span class="dot" style="left:30%;top:70%"></span>
+</div>
+<p class="freq" data-i18n="freq">Frequency tuned on this device</p>
+<p><b data-i18n="you">You</b> · <span data-i18n="appear">appear live to whoever is online</span> · <span class="code">#K7M2QX</span></p>
+</div>
+</div>
+
+<section id="how">
+<h2 data-i18n="howTitle">Showing up on the radar is easy. Talking too.</h2>
+<p class="sub" data-i18n="howSub">From “nobody online” to a live conversation in four steps.</p>
+<div class="grid">
+<div class="card"><span class="num">01</span><h3 data-i18n="s1t">Send your signal</h3><p data-i18n="s1p">Post in the live Square: text up to 990 characters, a photo or a sticker. It stays for up to 2 hours, then it is gone.</p></div>
+<div class="card"><span class="num">02</span><h3 data-i18n="s2t">Show up on the radar</h3><p data-i18n="s2p">Your name, device and code appear in the frequency of the people who follow you — a list kept only on each device.</p></div>
+<div class="card"><span class="num">03</span><h3 data-i18n="s3t">Call them to talk</h3><p data-i18n="s3p">Tap a name and talk live, or leave an end-to-end encrypted message kept for 24 hours. Offline? A Knock calls them back.</p></div>
+<div class="card"><span class="num">04</span><h3 data-i18n="s4t">Build your room</h3><p data-i18n="s4p">Live rooms with no cap on people, and groups of up to 65 with a chat room of their own.</p></div>
+</div>
 </section>
-<footer>© 2026 Pulses – Todos os direitos reservados</footer>
+
+<section id="features">
+<h2 data-i18n="featTitle">Everything designed to be present — for real.</h2>
+<p class="sub" data-i18n="featSub">No infinite feed, no comments section. Presence, conversation, and a short memory that fades on its own.</p>
+<div class="grid">
+<div class="card"><div class="icon">◎</div><h3 data-i18n="f1t">Radar with Tuned Frequency</h3><p data-i18n="f1p">The “For you” ordering is tuned on your device, from who you follow and talk to. No profile of you on a server.</p></div>
+<div class="card"><div class="icon">✦</div><h3 data-i18n="f2t">The signal everybody sees</h3><p data-i18n="f2p">The live Square carries text, photo and stickers, with quick reactions and direct replies — never a comment thread.</p></div>
+<div class="card"><div class="icon">◉</div><h3 data-i18n="f3t">Live rooms with no cap</h3><p data-i18n="f3p">Open rooms for whoever is around: breakfast talk, your city, your country in conversation. Messages stay 24 hours, up to the 500 most recent.</p></div>
+<div class="card"><div class="icon">⬢</div><h3 data-i18n="f4t">Groups of up to 65 people</h3><p data-i18n="f4p">A room of their own, entry by invitation, and the creator's code always identifying the group.</p></div>
+<div class="card"><div class="icon">⬡</div><h3 data-i18n="f5t">End-to-end encrypted, for 24h</h3><p data-i18n="f5p">One-on-one and group conversations are encrypted and kept for 24 hours. Room messages fade too. Short memory, by design.</p></div>
+<div class="card"><div class="icon">▣</div><h3 data-i18n="f6t">Your network lives in your pocket</h3><p data-i18n="f6p">No password, no sign-up form. Your name, the devices you follow and your groups live only on your device.</p></div>
+</div>
+</section>
+
+<section id="privacy">
+<span class="badge" data-i18n="privBadge">YOUR PRESENCE IS YOURS</span>
+<div class="privacy">
+<div>
+<h2 data-i18n="privTitle">Nobody builds a profile of you on a server. Nobody.</h2>
+<p class="sub" data-i18n="privSub">No account, no stored IP, no list on a server. Your identity is born on your device and stays there.</p>
+<div class="grid" style="grid-template-columns:1fr">
+<div class="card"><h3 data-i18n="p1t">No list server</h3><p data-i18n="p1p">Who you follow and who follows you is known only to the devices involved, while you are online.</p></div>
+<div class="card"><h3 data-i18n="p2t">End-to-end encryption</h3><p data-i18n="p2p">Private conversations are encrypted between devices. The server carries ciphertext, not your words.</p></div>
+<div class="card"><h3 data-i18n="p3t">Privacy curtain</h3><p data-i18n="p3p">Choose who may see your name and device. For everyone else, you are simply “Encrypted ######”.</p></div>
+</div>
+</div>
+<div class="idcard" aria-hidden="true">
+<div><span data-i18n="idDevice">Device identity</span><b>Pulses-VVT7HP</b></div>
+<div><span data-i18n="idCode">Public code</span><b>#VVT7HP</b></div>
+<div><span data-i18n="idFollowers">Followers list</span><b data-i18n="idOnly">only on this device</b></div>
+<div><span data-i18n="idVisibility">Visibility</span><b>Encrypted ######</b></div>
+<div><span data-i18n="idServer">Account server</span><b data-i18n="idNone">does not exist</b></div>
+</div>
+</div>
+</section>
+
+<section id="faq">
+<span class="badge" data-i18n="faqBadge">FREQUENTLY ASKED QUESTIONS</span>
+<h2 data-i18n="faqTitle">Before your first signal.</h2>
+<p class="sub"></p>
+<details><summary data-i18n="q1">Do I need an account or a phone number?</summary><p data-i18n="a1">No. There is no sign-up, no password and no phone number. Your identity lives on your device, with a name and a code you can share.</p></details>
+<details><summary data-i18n="q2">How does someone find me on the radar?</summary><p data-i18n="a2">By your name or your device code, like #K7M2QX. People who follow you see you in their frequency whenever you are online — if you let them see you.</p></details>
+<details><summary data-i18n="q3">Can I use it for free?</summary><p data-i18n="a3">Yes. Pulses is free to start, with rooms, the Square, the radar and up to 2 groups. Paid plans add more groups and photos.</p></details>
+<details><summary data-i18n="q4">Does my data leave my phone?</summary><p data-i18n="a4">Your identity, your lists and your groups stay on your device. Private messages travel encrypted and are kept for 24 hours; Square signals fade within 2 hours.</p></details>
+<details><summary data-i18n="q5">Where do I install Pulses on my phone?</summary><p data-i18n="a5">Open the app in your phone browser and install it from there — it works on Android and iPhone, and it is also on the Microsoft Store.</p></details>
+</section>
+
+<section class="final">
+<h2 data-i18n="finalTitle">The next signal can be yours.</h2>
+<p class="tagline" data-i18n="tagline2">Simple and well done beats never starting.</p>
+<a class="btn" href="https://pulso-chi-beryl.vercel.app" data-i18n="openNow">Open Pulses now</a>
+<p class="note" style="margin-top:14px" data-i18n="finalNote">Opens in your phone browser and installs as an app on Android and iPhone.</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+<span><b style="color:var(--text)">Pulses</b> · <span data-i18n="foot">© 2026 Pulses. For those who prefer real presence — done little by little and well done.</span></span>
+<nav>
+<a href="#how" data-i18n="navHow2">How it works</a>
+<a href="#features" data-i18n="navFeat2">Features</a>
+<a href="#privacy" data-i18n="navPriv2">Privacy</a>
+<a href="#faq" data-i18n="navFaq2">Questions</a>
+<a href="https://pulso-chi-beryl.vercel.app" data-i18n="openApp">Open the app</a>
+</nav>
+</div></footer>
+
+<script>
+var PT={
+slogan:"AO VIVO, AGORA",navHow:"Como funciona",navFeat:"Recursos",navPriv:"Privacidade",navFaq:"Perguntas",installFree:"Instalar grátis",
+badge:"REDE SOCIAL DE PRESENÇA AO VIVO",tagline:"Simples e bem feito vence o nunca começar.",
+lead:"Quem está online agora conversa agora. Mande um sinal na Praça, apareça no radar das outras pessoas e comece uma conversa ao vivo — ou uma mensagem cifrada guardada por 24 horas. Sua rede, seus grupos e suas conversas vivem só no seu aparelho.",
+openBrowser:"Abrir no navegador",installPhones:"Instalar no Android e no iPhone",freeNote:"Grátis para começar · sem conta, sem IP, sem cadastro em servidor",
+liveNow:"AO VIVO AGORA",freq:"Frequência afinada neste aparelho",you:"Você",appear:"aparece ao vivo para quem está online",
+howTitle:"Aparecer no radar é fácil. Conversar também.",howSub:"De “ninguém online” a uma conversa ao vivo em quatro passos.",
+s1t:"Mande seu sinal",s1p:"Publique na Praça ao vivo: texto de até 990 caracteres, foto ou figurinha. Fica por até 2 horas, depois some.",
+s2t:"Apareça no radar",s2p:"Seu nome, aparelho e código aparecem na frequência de quem segue você — uma lista guardada só em cada aparelho.",
+s3t:"Chame para conversar",s3p:"Toque num nome e converse ao vivo, ou deixe uma mensagem cifrada de ponta a ponta guardada por 24 horas. Está offline? Um Knock chama de volta.",
+s4t:"Monte sua sala",s4p:"Salas ao vivo sem teto de pessoas, e grupos de até 65 com sala de conversa própria.",
+featTitle:"Tudo desenhado para estar presente — de verdade.",featSub:"Sem feed infinito, sem seção de comentários. Presença, conversa e uma memória curta que apaga sozinha.",
+f1t:"Radar com Frequência Afinada",f1p:"A ordem do “Para você” é afinada no seu aparelho, a partir de quem você segue e com quem conversa. Nenhum perfil seu em servidor.",
+f2t:"O sinal que todo mundo vê",f2p:"A Praça ao vivo leva texto, foto e figurinha, com reações rápidas e resposta direta — nunca uma fila de comentários.",
+f3t:"Salas ao vivo sem teto",f3p:"Salas abertas para quem estiver por perto: café da manhã, sua cidade, seu país em conversa. Mensagens ficam 24 horas, até as 500 mais recentes.",
+f4t:"Grupos de até 65 pessoas",f4p:"Sala própria, entrada por convite, e o código do criador sempre identificando o grupo.",
+f5t:"Cifrado de ponta a ponta, por 24h",f5p:"Conversas um a um e de grupo são cifradas e guardadas por 24 horas. As mensagens de sala também apagam. Memória curta, por desenho.",
+f6t:"Sua rede mora no seu bolso",f6p:"Sem senha, sem formulário de cadastro. Seu nome, os aparelhos que você segue e seus grupos vivem só no seu aparelho.",
+privBadge:"SUA PRESENÇA É SUA",privTitle:"Ninguém monta um perfil seu num servidor. Ninguém.",
+privSub:"Sem conta, sem IP guardado, sem lista em servidor. Sua identidade nasce no seu aparelho e fica nele.",
+p1t:"Sem servidor de listas",p1p:"Quem você segue e quem segue você só os aparelhos envolvidos sabem, enquanto você está online.",
+p2t:"Cifra de ponta a ponta",p2p:"Conversas privadas são cifradas entre aparelhos. O servidor carrega texto cifrado, não as suas palavras.",
+p3t:"Cortina de privacidade",p3p:"Você escolhe quem pode ver seu nome e aparelho. Para todo o resto, você é simplesmente “Cifrado ######”.",
+idDevice:"Identidade do aparelho",idCode:"Código público",idFollowers:"Lista de seguidores",idOnly:"só neste aparelho",idVisibility:"Visibilidade",idServer:"Servidor de contas",idNone:"não existe",
+faqBadge:"PERGUNTAS FREQUENTES",faqTitle:"Antes do seu primeiro sinal.",
+q1:"Preciso criar conta ou dar meu telefone?",a1:"Não. Não há cadastro, senha nem número de telefone. Sua identidade vive no seu aparelho, com um nome e um código para compartilhar.",
+q2:"Como alguém me encontra no radar?",a2:"Pelo seu nome ou pelo código do seu aparelho, como #K7M2QX. Quem segue você vê você na frequência dele sempre que estiver online — se você deixar.",
+q3:"Dá para usar de graça?",a3:"Sim. O Pulses é grátis para começar, com salas, Praça, radar e até 2 grupos. Os planos pagos acrescentam mais grupos e fotos.",
+q4:"Meus dados saem do meu celular?",a4:"Sua identidade, suas listas e seus grupos ficam no seu aparelho. Mensagens privadas viajam cifradas e ficam guardadas por 24 horas; sinais da Praça somem em até 2 horas.",
+q5:"Onde instalo o Pulses no celular?",a5:"Abra o aplicativo no navegador do celular e instale por lá — funciona no Android e no iPhone, e também está na Microsoft Store.",
+finalTitle:"O próximo sinal pode ser o seu.",tagline2:"Simples e bem feito vence o nunca começar.",openNow:"Abrir o Pulses agora",
+finalNote:"Abre no navegador do celular e instala como aplicativo no Android e no iPhone.",
+foot:"© 2026 Pulses. Para quem prefere presença de verdade — feito aos poucos e bem feito.",
+navHow2:"Como funciona",navFeat2:"Recursos",navPriv2:"Privacidade",navFaq2:"Perguntas",openApp:"Abrir o aplicativo"
+};
+var EN={};
+document.querySelectorAll("[data-i18n]").forEach(function(el){EN[el.getAttribute("data-i18n")]=el.textContent;});
+function setLang(l){
+  var dict=(l==="pt")?PT:EN;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var k=el.getAttribute("data-i18n");
+    if(dict[k])el.textContent=dict[k];
+  });
+  document.documentElement.lang=(l==="pt")?"pt-BR":"en";
+  document.getElementById("btnEN").classList.toggle("on",l==="en");
+  document.getElementById("btnPT").classList.toggle("on",l==="pt");
+  try{localStorage.setItem("pulses-landing-lang",l);}catch(e){}
+}
+try{
+  var saved=localStorage.getItem("pulses-landing-lang");
+  if(saved==="pt"||(!saved&&(navigator.language||"").toLowerCase().indexOf("pt")===0))setLang("pt");
+}catch(e){}
+</script>
 </body>
 </html>
