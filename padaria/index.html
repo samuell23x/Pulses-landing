@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Padaria do Bairro — modelo</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff7ed;color:#431407}header{position:sticky;top:0;background:#ea580c;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;z-index:5}header b{font-size:22px}nav a{color:#fff;text-decoration:none;margin-left:16px;font-weight:600}.hero{padding:56px 20px;text-align:center;background:linear-gradient(160deg,#ffedd5,#fed7aa)}.hero h1{font-size:clamp(32px,6vw,54px);margin:0 0 10px;color:#9a3412}.hero p{font-size:18px;max-width:640px;margin:0 auto 22px}.btn{display:inline-block;background:#ea580c;color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none}.btn.alt{background:#fff;color:#c2410c;border:2px solid #ea580c}section{max-width:1000px;margin:auto;padding:44px 20px}h2{color:#9a3412;font-size:30px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:18px;box-shadow:0 2px 10px #0001}.card .emoji{font-size:38px}.preco{color:#ea580c;font-weight:800;font-size:19px}.qtd{display:flex;gap:10px;align-items:center;margin-top:10px}.qtd button{width:34px;height:34px;border-radius:50%;border:2px solid #ea580c;background:#fff;color:#c2410c;font-size:18px;cursor:pointer}label{display:block;margin:14px 0 6px;font-weight:600}input,select,textarea{width:100%;padding:12px;border:1px solid #fdba74;border-radius:10px;font-size:16px;background:#fff}.resumo{background:#ffedd5;border-radius:14px;padding:16px;margin:18px 0;line-height:1.7}.aviso{background:#fff;border-left:5px solid #ea580c;padding:12px 16px;border-radius:8px}footer{background:#431407;color:#ffedd5;text-align:center;padding:28px 16px}.selo{display:inline-block;background:#9a3412;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+</style></head><body>
+<header><b>🥖 Padaria do Bairro</b><nav><a href="#inicio">Início</a><a href="#cardapio">Cardápio</a><a href="#encomenda">Encomendas</a><a href="#contato">Contato</a></nav></header>
+<div class="hero" id="inicio"><span class="selo">Site modelo — exemplo demonstrativo</span><h1>Pão quentinho todo dia, no seu bairro</h1><p>Padaria popular de bairro: pão francês saindo do forno, bolos de encomenda, salgados para festa e café da manhã completo. Peça pelo site e retire com código ou receba em casa.</p><a class="btn" href="#encomenda">Fazer encomenda</a> <a class="btn alt" href="#cardapio">Ver cardápio</a></div>
+<section id="cardapio"><h2>Cardápio</h2><div class="grid" id="produtos"></div></section>
+<section id="encomenda"><h2>Encomenda e pagamento</h2>
+<p>Monte o pedido no cardápio acima, escolha retirada ou delivery e confira o total. <b>Este é um checkout demonstrativo:</b> nenhum pagamento é cobrado aqui. No site de verdade, o botão leva ao pagamento seguro por Pix ou cartão.</p>
+<label>Seu nome</label><input id="nome" placeholder="Ex.: Maria Silva">
+<label>Como quer receber?</label><select id="entrega" onchange="atualizar()"><option value="retirada">Retirar na padaria (sem taxa)</option><option value="delivery">Delivery no bairro (+ R$ 6,00)</option></select>
+<label>Data e hora</label><input id="quando" type="datetime-local">
+<label>Observações</label><textarea id="obs" rows="2" placeholder="Ex.: bolo sem lactose"></textarea>
+<div class="resumo" id="resumo">Seu pedido está vazio. Adicione itens do cardápio.</div>
+<button class="btn" onclick="pagar()">Pagar encomenda (demonstração)</button>
+<p class="aviso" id="confirmacao" hidden></p></section>
+<section id="contato"><h2>Contato</h2><p>📍 Rua das Flores, 123 — Bairro Centro (endereço fictício)<br>🕐 Seg a sáb, 5h30 às 20h · Dom, 6h às 12h<br>💬 WhatsApp fictício: (00) 90000-0000</p><a class="btn alt" href="#encomenda">Pedir agora</a></section>
+<footer>Padaria do Bairro — site modelo criado como exemplo. Nome, preços e contato são fictícios.</footer>
+<script>
+const produtos=[["🥖","Pão francês (un.)",0.90],["🧀","Pão de queijo (un.)",3.50],["🎂","Bolo de encomenda (kg)",55],["🥐","Croissant",7],["🍩","Sonho recheado",6],["🥟","Salgados de festa (cento)",70],["☕","Café com leite",6],["🧃","Suco natural 500 ml",9]];
+const carrinho={};
+const fmt=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+document.getElementById("produtos").innerHTML=produtos.map((p,i)=>`<div class="card"><div class="emoji">${p[0]}</div><h3>${p[1]}</h3><div class="preco">${fmt(p[2])}</div><div class="qtd"><button onclick="mudar(${i},-1)">−</button><b id="q${i}">0</b><button onclick="mudar(${i},1)">+</button></div></div>`).join("");
+function mudar(i,d){carrinho[i]=Math.max(0,(carrinho[i]||0)+d);document.getElementById("q"+i).textContent=carrinho[i];atualizar()}
+function total(){let t=0;for(const i in carrinho)t+=produtos[i][2]*carrinho[i];return t}
+function atualizar(){const t=total(),taxa=document.getElementById("entrega").value==="delivery"&&t>0?6:0;const itens=Object.keys(carrinho).filter(i=>carrinho[i]>0).map(i=>`${carrinho[i]}× ${produtos[i][1]} — ${fmt(produtos[i][2]*carrinho[i])}`);
+document.getElementById("resumo").innerHTML=t?itens.join("<br>")+`<br>Taxa de entrega: ${fmt(taxa)}<br><b>Total: ${fmt(t+taxa)}</b>`:"Seu pedido está vazio. Adicione itens do cardápio."}
+function pagar(){const t=total();if(!t){alert("Adicione pelo menos um item do cardápio.");return}
+const codigo="PB-"+Math.floor(1000+Math.random()*9000);const tipo=document.getElementById("entrega").value;
+const c=document.getElementById("confirmacao");c.hidden=false;
+c.innerHTML=`✅ <b>Pedido demonstrativo confirmado!</b> Código do pedido: <b>${codigo}</b>. `+(tipo==="retirada"?"Mostre este código na retirada.":"O entregador leva seu pedido pago até você.")+" Nenhum valor foi cobrado — é só um modelo de como o checkout funciona.";c.scrollIntoView({behavior:"smooth"})}
+atualizar();
+</script></body></html>
