@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ERP Genérico — protótipo</title>
+<style>
+  :root{
+    --bg:#edf2ef; --surface:#ffffff; --surface-2:#f4f8f5; --ink:#14211b; --muted:#5c6f65;
+    --line:#d9e4dc; --brand:#0b6e4f; --brand-strong:#084c37; --brand-soft:#e2f2e9;
+    --amber:#b45309; --amber-soft:#fdf0dd; --danger:#b42318; --danger-soft:#fdecea;
+    --blue:#175cd3; --blue-soft:#e6eefc; --sidebar:#07382a; --sidebar-ink:#dcefe4;
+    --shadow:0 1px 2px rgba(10,40,28,.06),0 8px 24px -18px rgba(10,40,28,.35);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1411; --surface:#15211b; --surface-2:#1a2921; --ink:#e9f2ec; --muted:#9db4a7;
+      --line:#27392f; --brand:#35c48d; --brand-strong:#5fd6a8; --brand-soft:#143327;
+      --amber:#f2b25c; --amber-soft:#38270f; --danger:#ff9d94; --danger-soft:#3d1a16;
+      --blue:#8db4f5; --blue-soft:#182a47; --sidebar:#06231a; --sidebar-ink:#cfe8da;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 26px -18px rgba(0,0,0,.8);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
+    outline:3px solid var(--brand);outline-offset:2px;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- Sidebar / navegação ---------- */
+  aside{
+    width:232px;flex:0 0 232px;background:var(--sidebar);color:var(--sidebar-ink);
+    padding:20px 14px;display:flex;flex-direction:column;gap:18px;
+    position:sticky;top:0;height:100vh;
+  }
+  .empresa{padding:2px 8px}
+  .empresa strong{display:block;font-size:17px;color:#fff;letter-spacing:.01em}
+  .empresa span{font-size:12.5px;opacity:.75}
+  nav{display:flex;flex-direction:column;gap:4px}
+  nav button{
+    display:flex;align-items:center;gap:10px;min-height:42px;padding:9px 12px;
+    background:transparent;border:0;border-radius:10px;color:var(--sidebar-ink);
+    font-size:15px;text-align:left;width:100%;
+  }
+  nav button svg{flex:0 0 auto;opacity:.85}
+  nav button:hover{background:rgba(255,255,255,.08)}
+  nav button[aria-selected="true"]{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+  .aside-note{margin-top:auto;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:12px;font-size:13px;line-height:1.5}
+  .aside-note strong{color:#fff}
+
+  /* ---------- Área principal ---------- */
+  main{flex:1;min-width:0;padding:20px 22px 40px;max-width:1180px;margin:0 auto;width:100%}
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+  .topbar h1{font-size:24px;margin:0;letter-spacing:-.01em}
+  .topbar .sub{color:var(--muted);font-size:13.5px;width:100%;margin-top:-6px}
+  .spacer{flex:1}
+  .badge-conexao{
+    display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;
+    border-radius:999px;border:1px solid var(--line);background:var(--surface);
+    font-size:13px;font-weight:600;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--brand);flex:0 0 auto}
+  .badge-conexao.offline .dot{background:var(--amber)}
+  .badge-conexao .fila{color:var(--amber);font-weight:700}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);font-weight:600;font-size:14px;
+  }
+  .btn:hover{border-color:var(--brand)}
+  .btn-primario{background:var(--brand);border-color:var(--brand);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-primario{color:#06231a} }
+  .btn-primario:hover{background:var(--brand-strong)}
+  .btn-pequeno{min-height:36px;padding:5px 12px;font-size:13px}
+
+  .preco{
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;
+    background:var(--brand-soft);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 16px;margin-bottom:18px;
+  }
+  .preco .valor{font-size:18px;font-weight:700;color:var(--brand-strong)}
+  .preco .detalhe{color:var(--muted);font-size:13.5px}
+
+  section[hidden]{display:none}
+  .grid-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .grid-kpi-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .card{
+    min-width:0;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px;
+  }
+  .kpi .rotulo{color:var(--muted);font-size:13px;font-weight:600}
+  .kpi .valor{font-size:27px;font-weight:700;letter-spacing:-.02em;margin:2px 0}
+  .kpi .extra{color:var(--muted);font-size:13px}
+  .kpi.alerta .valor{color:var(--amber)}
+  .periodo{display:inline-flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
+  .periodo button{border:0;background:transparent;min-height:36px;padding:6px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+  .periodo button[aria-pressed="true"]{background:var(--brand);color:#fff}
+  @media (prefers-color-scheme: dark){ .periodo button[aria-pressed="true"]{color:#06231a} }
+
+  .grid-2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+  .grid-2-iguais{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
+  h2{font-size:16px;margin:0 0 4px}
+  .card .desc{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+  /* gráfico semanal */
+  .grafico{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:8px}
+  .barra-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+  .barra-valor{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .barra{width:100%;max-width:52px;border-radius:8px 8px 3px 3px;background:var(--brand);opacity:.45;min-height:6px}
+  .barra-col.hoje .barra{opacity:1}
+  .barra-dia{font-size:12.5px;color:var(--muted);text-transform:capitalize}
+  .barra-col.hoje .barra-dia{color:var(--ink);font-weight:700}
+
+  .lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .lista li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .lista .cresce{flex:1 1 150px}
+  .lista li:first-child{border-top:0;padding-top:2px}
+  .lista .cresce{min-width:0}
+  .lista .titulo{font-weight:600}
+  .lista .miudo{color:var(--muted);font-size:13px}
+  .selo{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .selo.ok{background:var(--brand-soft);color:var(--brand-strong)}
+  .selo.atencao{background:var(--amber-soft);color:var(--amber)}
+  .selo.perigo{background:var(--danger-soft);color:var(--danger)}
+  .selo.info{background:var(--blue-soft);color:var(--blue)}
+  .icone-alerta{color:var(--amber);flex:0 0 auto;display:flex}
+
+  .cat-linha{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;padding:7px 0;font-size:13.5px}
+  .cat-trilho{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+  .cat-preenche{height:100%;background:var(--brand);border-radius:99px}
+
+  /* formulários */
+  form .campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  form .campo-largo{grid-column:1/-1}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  input,select{
+    width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line);
+    border-radius:10px;background:var(--surface);font-size:15px;
+  }
+  form .rodape{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+  .total-venda{font-size:17px;font-weight:700}
+  .total-venda span{color:var(--muted);font-size:13px;font-weight:600;display:block}
+
+  /* tabelas que viram cartões no celular */
+  .tabela{width:100%;border-collapse:collapse}
+  .tabela th{text-align:left;color:var(--muted);font-size:12.5px;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .tabela td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tabela tr:last-child td{border-bottom:0}
+  .tabela .dir{text-align:right}
+  .busca{max-width:340px;margin-bottom:12px}
+
+  .dados-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .dados-item h3{margin:0 0 5px;font-size:15px;display:flex;gap:8px;align-items:center}
+  .dados-item p{margin:0;color:var(--muted);font-size:13.5px}
+  .dados-item svg{color:var(--brand);flex:0 0 auto}
+  .nota-prototipo{color:var(--muted);font-size:13px;margin:12px 2px 0}
+
+  #toast{
+    position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);
+    padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;max-width:min(92vw,480px);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;text-align:center;
+    box-shadow:0 12px 32px -12px rgba(0,0,0,.5);
+  }
+  #toast.mostrar{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion: reduce){ #toast{transition:none} }
+
+  @media (max-width:900px){
+    .grid-kpi,.grid-kpi-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .grid-2,.grid-2-iguais{grid-template-columns:1fr}
+    .dados-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .app{flex-direction:column}
+    aside{width:auto;flex:none;height:auto;position:static;padding:14px 14px 10px;gap:12px}
+    .aside-note{display:none}
+    nav{flex-direction:row;flex-wrap:wrap}
+    nav button{width:auto;flex:1 1 30%;justify-content:center;padding:9px 6px;font-size:14px;gap:6px}
+    main{padding:16px 14px 36px}
+    .kpi .valor{font-size:21px}
+    .card{padding:14px}
+    .topbar h1{font-size:21px}
+    form .campos{grid-template-columns:1fr}
+    .grafico{gap:6px;height:160px}
+    .barra-valor{font-size:10.5px}
+    /* tabela vira lista de cartões */
+    .tabela thead{display:none}
+    .tabela,.tabela tbody,.tabela tr,.tabela td{display:block;width:100%}
+    .tabela tr{border-top:1px solid var(--line);padding:10px 2px}
+    .tabela tr:first-child{border-top:0}
+    .tabela td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:14px;text-align:right}
+    .tabela td::before{content:attr(data-rotulo);color:var(--muted);font-size:12.5px;font-weight:700;text-align:left}
+    .tabela td.sem-rotulo::before{content:""}
+    .tabela td.nome-cel{font-weight:700;font-size:15.5px}
+    .tabela td.nome-cel::before{content:""}
+  }
+  @media print{
+    aside,.preco,.btn,#toast{display:none}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside>
+    <div class="empresa">
+      <strong>Mercadinho Central</strong>
+      <span>Empresa de exemplo · demonstração</span>
+    </div>
+    <nav role="tablist" aria-label="Áreas do ERP">
+      <button type="button" role="tab" data-aba="painel" aria-selected="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Painel
+      </button>
+      <button type="button" role="tab" data-aba="vendas" aria-selected="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></svg>
+        Vendas
+      </button>
+      <button type="button" role="tab" data-aba="estoque" aria-selected="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+        Estoque
+      </button>
+      <button type="button" role="tab" data-aba="financeiro" aria-selected="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="14" r="1.3" fill="currentColor" stroke="none"/></svg>
+        Financeiro
+      </button>
+      <button type="button" role="tab" data-aba="funcionarios" aria-selected="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.6.7 2.7 2.2 3.1 4.6"/></svg>
+        Funcionários
+      </button>
+    </nav>
+    <div class="aside-note">
+      <strong>Um sistema só.</strong><br>
+      A venda baixa o estoque e entra no caixa. A compra entra no estoque e vira conta a pagar.
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <h1 id="titulo-aba">Painel</h1>
+      <div class="spacer"></div>
+      <span class="badge-conexao" id="badge-conexao" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="texto-conexao">Online</span>
+        <span class="fila" id="texto-fila" hidden></span>
+      </span>
+      <button type="button" class="btn" id="btn-exportar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>
+        Exportar CSV
+      </button>
+      <p class="sub" id="sub-aba">O comércio inteiro numa tela: faturamento, caixa e o que pede atenção.</p>
+    </div>
+
+    <div class="preco">
+      <span class="valor">3 parcelas de R$ 500</span>
+      <span class="detalhe">ERP completo para o seu comércio — vendas, estoque, financeiro e funcionários.</span>
+      <span class="detalhe">Manutenção opcional: <strong>+ R$ 200/mês</strong>, só se quiser.</span>
+    </div>
+
+    <!-- ================= PAINEL ================= -->
+    <section id="aba-painel" role="tabpanel">
+      <div class="periodo" role="group" aria-label="Período do faturamento">
+        <button type="button" data-periodo="hoje" aria-pressed="false">Hoje</button>
+        <button type="button" data-periodo="semana" aria-pressed="false">Últimos 7 dias</button>
+        <button type="button" data-periodo="mes" aria-pressed="true">Este mês</button>
+      </div>
+
+      <div class="grid-kpi">
+        <div class="card kpi">
+          <div class="rotulo" id="kpi-fat-rotulo">Faturamento do mês</div>
+          <div class="valor num" id="kpi-faturamento">—</div>
+          <div class="extra" id="kpi-vendas-qtd">—</div>
+        </div>
+        <div class="card kpi">
+          <div class="rotulo">Ticket médio</div>
+          <div class="valor num" id="kpi-ticket">—</div>
+          <div class="extra">valor médio por venda</div>
+        </div>
+        <div class="card kpi">
+          <div class="rotulo">Caixa</div>
+          <div class="valor num" id="kpi-caixa">—</div>
+          <div class="extra" id="kpi-caixa-extra">—</div>
+        </div>
+        <div class="card kpi alerta">
+          <div class="rotulo">Alertas</div>
+          <div class="valor num" id="kpi-alertas">—</div>
+          <div class="extra" id="kpi-alertas-extra">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Vendas dos últimos 7 dias</h2>
+          <p class="desc">Valores em reais. Registre uma venda na aba Vendas e a barra de hoje sobe na hora.</p>
+          <div class="grafico" id="grafico-semana" role="img" aria-label="Gráfico de barras das vendas dos últimos sete dias"></div>
+        </div>
+        <div class="card">
+          <h2>Precisa de atenção</h2>
+          <p class="desc">Estoque baixo, conta vencendo e fiado atrasado.</p>
+          <ul class="lista" id="lista-atencao"></ul>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Últimas vendas</h2>
+          <p class="desc">As mais recentes, do balcão e do fiado.</p>
+          <ul class="lista" id="lista-ultimas-vendas"></ul>
+        </div>
+        <div class="card">
+          <h2>Vendas por categoria</h2>
+          <p class="desc">Participação no faturamento do mês.</p>
+          <div id="lista-categorias"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Onde ficam os dados</h2>
+        <p class="desc">Sem programa preso num computador só, e sem ficar refém de ninguém.</p>
+        <div class="dados-grid">
+          <div class="dados-item">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 18a4.5 4.5 0 0 0 .4-8.97A6 6 0 0 0 6.2 10.6 4 4 0 0 0 6.5 18h11Z"/></svg>
+              Nuvem, na conta do cliente
+            </h3>
+            <p>A casa principal dos dados é uma conta do próprio dono, com login de administrador. Abre no celular e no computador da loja, com cópia de segurança automática.</p>
+          </div>
+          <div class="dados-item">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+              Sem internet, continua
+            </h3>
+            <p>Caiu a conexão, a loja segue vendendo: tudo fica registrado no aparelho, numa fila, e sincroniza sozinho quando a internet voltar. <span id="fila-dados">Agora: nada aguardando.</span></p>
+          </div>
+          <div class="dados-item">
+            <h3>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>
+              Planilha quando quiser
+            </h3>
+            <p>Produtos, vendas e lançamentos saem em CSV para abrir no Excel ou guardar como backup. Os dados são do cliente, não do sistema.</p>
+          </div>
+        </div>
+        <p class="nota-prototipo">Neste protótipo os dados são de exemplo e vivem só nesta tela — ao fechar, voltam ao início. Para testar a fila: desligue a internet do aparelho e registre uma venda.</p>
+      </div>
+    </section>
+
+    <!-- ================= VENDAS ================= -->
+    <section id="aba-vendas" role="tabpanel" hidden>
+      <div class="grid-2-iguais">
+        <div class="card">
+          <h2>Nova venda</h2>
+          <p class="desc">Ao registrar, o estoque baixa e o valor entra no caixa — ou no fiado, se for fiado.</p>
+          <form id="form-venda">
+            <div class="campos">
+              <div class="campo-largo">
+                <label for="venda-produto">Produto</label>
+                <select id="venda-produto" required></select>
+              </div>
+              <div>
+                <label for="venda-qtd">Quantidade</label>
+                <input id="venda-qtd" type="number" min="1" step="1" value="1" required />
+              </div>
+              <div>
+                <label for="venda-pagamento">Pagamento</label>
+                <select id="venda-pagamento">
+                  <option>Pix</option>
+                  <option>Dinheiro</option>
+                  <option>Cartão</option>
+                  <option>Fiado</option>
+                </select>
+              </div>
+              <div class="campo-largo">
+                <label for="venda-cliente">Cliente (opcional)</label>
+                <input id="venda-cliente" type="text" placeholder="Cliente do balcão" autocomplete="off" />
+              </div>
+            </div>
+            <div class="rodape">
+              <div class="total-venda"><span>Total da venda</span><span class="num" id="venda-total" style="font-size:17px;color:var(--ink)">R$ 0,00</span></div>
+              <div class="spacer"></div>
+              <button type="submit" class="btn btn-primario">Registrar venda</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Resumo de hoje</h2>
+          <p class="desc">Atualiza a cada venda registrada.</p>
+          <ul class="lista">
+            <li><div class="cresce"><div class="titulo">Vendido hoje</div></div><strong class="num" id="resumo-hoje-fat">—</strong></li>
+            <li><div class="cresce"><div class="titulo">Vendas hoje</div></div><strong class="num" id="resumo-hoje-qtd">—</strong></li>
+            <li><div class="cresce"><div class="titulo">Fiado a receber</div><div class="miudo">tudo que está na caderneta</div></div><strong class="num" id="resumo-fiado">—</strong></li>
+            <li><div class="cresce"><div class="titulo">Caixa</div></div><strong class="num" id="resumo-caixa">—</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Vendas recentes</h2>
+        <p class="desc">As últimas registradas no sistema.</p>
+        <table class="tabela">
+          <thead><tr><th>Quando</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th class="dir">Total</th></tr></thead>
+          <tbody id="tabela-vendas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= ESTOQUE ================= -->
+    <section id="aba-estoque" role="tabpanel" hidden>
+      <div class="grid-kpi grid-kpi-3">
+        <div class="card kpi"><div class="rotulo">Produtos cadastrados</div><div class="valor num" id="estoque-qtd-produtos">—</div><div class="extra">itens no catálogo</div></div>
+        <div class="card kpi"><div class="rotulo">Valor em estoque</div><div class="valor num" id="estoque-valor">—</div><div class="extra">a preço de venda</div></div>
+        <div class="card kpi alerta"><div class="rotulo">Abaixo do mínimo</div><div class="valor num" id="estoque-baixos">—</div><div class="extra">precisam de reposição</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h2>Produtos</h2>
+        <p class="desc">Quantidade, preço e o ponto de pedir mais.</p>
+        <div class="busca">
+          <label for="estoque-busca">Buscar produto</label>
+          <input id="estoque-busca" type="search" placeholder="Ex.: café, arroz, sabão…" autocomplete="off" />
+        </div>
+        <table class="tabela">
+          <thead><tr><th>Produto</th><th>Categoria</th><th class="dir">Preço</th><th class="dir">Estoque</th><th class="dir">Mínimo</th><th>Situação</th></tr></thead>
+          <tbody id="tabela-produtos"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-2-iguais">
+        <div class="card">
+          <h2>Entrada de mercadoria</h2>
+          <p class="desc">Chegou compra: o estoque sobe e o valor sai do caixa ou vira conta a pagar.</p>
+          <form id="form-entrada">
+            <div class="campos">
+              <div class="campo-largo">
+                <label for="entrada-produto">Produto</label>
+                <select id="entrada-produto" required></select>
+              </div>
+              <div>
+                <label for="entrada-qtd">Quantidade que chegou</label>
+                <input id="entrada-qtd" type="number" min="1" step="1" value="10" required />
+              </div>
+              <div>
+                <label for="entrada-pagamento">Pagamento da compra</label>
+                <select id="entrada-pagamento">
+                  <option value="pagar">A pagar em 30 dias</option>
+                  <option value="pago">Já paguei</option>
+                </select>
+              </div>
+            </div>
+            <div class="rodape">
+              <div class="total-venda"><span>Custo da compra</span><span class="num" id="entrada-total" style="font-size:17px;color:var(--ink)">R$ 0,00</span></div>
+              <div class="spacer"></div>
+              <button type="submit" class="btn btn-primario">Dar entrada</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Novo produto</h2>
+          <p class="desc">Cadastra e já entra no estoque e na tela de vendas.</p>
+          <form id="form-produto">
+            <div class="campos">
+              <div class="campo-largo">
+                <label for="produto-nome">Nome do produto</label>
+                <input id="produto-nome" type="text" placeholder="Ex.: Biscoito recheado 130 g" required autocomplete="off" />
+              </div>
+              <div>
+                <label for="produto-categoria">Categoria</label>
+                <select id="produto-categoria">
+                  <option>Mercearia</option><option>Bebidas</option><option>Limpeza</option><option>Higiene</option><option>Outros</option>
+                </select>
+              </div>
+              <div>
+                <label for="produto-preco">Preço de venda (R$)</label>
+                <input id="produto-preco" type="number" min="0.01" step="0.01" placeholder="0,00" required />
+              </div>
+              <div>
+                <label for="produto-custo">Custo (R$)</label>
+                <input id="produto-custo" type="number" min="0" step="0.01" placeholder="0,00" required />
+              </div>
+              <div>
+                <label for="produto-estoque">Estoque inicial</label>
+                <input id="produto-estoque" type="number" min="0" step="1" value="0" required />
+              </div>
+              <div>
+                <label for="produto-minimo">Estoque mínimo</label>
+                <input id="produto-minimo" type="number" min="0" step="1" value="5" required />
+              </div>
+            </div>
+            <div class="rodape">
+              <div class="spacer"></div>
+              <button type="submit" class="btn btn-primario">Cadastrar produto</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FINANCEIRO ================= -->
+    <section id="aba-financeiro" role="tabpanel" hidden>
+      <div class="grid-kpi">
+        <div class="card kpi"><div class="rotulo">Caixa</div><div class="valor num" id="fin-caixa">—</div><div class="extra">disponível agora</div></div>
+        <div class="card kpi"><div class="rotulo">A receber</div><div class="valor num" id="fin-receber">—</div><div class="extra">fiado e vendas a prazo</div></div>
+        <div class="card kpi"><div class="rotulo">A pagar</div><div class="valor num" id="fin-pagar">—</div><div class="extra">fornecedores e contas</div></div>
+        <div class="card kpi"><div class="rotulo">Saldo previsto</div><div class="valor num" id="fin-previsto">—</div><div class="extra">caixa + a receber − a pagar</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Lançamentos</h2>
+          <p class="desc">Dê baixa quando o fiado for pago ou a conta for quitada.</p>
+          <ul class="lista" id="lista-lancamentos"></ul>
+        </div>
+        <div class="card">
+          <h2>Nova despesa</h2>
+          <p class="desc">Conta que chegou: já paga sai do caixa; a pagar entra na lista ao lado.</p>
+          <form id="form-despesa">
+            <div class="campos">
+              <div class="campo-largo">
+                <label for="despesa-descricao">Descrição</label>
+                <input id="despesa-descricao" type="text" placeholder="Ex.: Conta de água" required autocomplete="off" />
+              </div>
+              <div>
+                <label for="despesa-valor">Valor (R$)</label>
+                <input id="despesa-valor" type="number" min="0.01" step="0.01" placeholder="0,00" required />
+              </div>
+              <div>
+                <label for="despesa-vencimento">Vencimento</label>
+                <select id="despesa-vencimento">
+                  <option>hoje</option><option>amanhã</option><option>em 7 dias</option><option>em 30 dias</option>
+                </select>
+              </div>
+              <div class="campo-largo">
+                <label for="despesa-situacao">Situação</label>
+                <select id="despesa-situacao">
+                  <option value="pagar">Ainda vou pagar</option>
+                  <option value="pago">Já paguei</option>
+                </select>
+              </div>
+            </div>
+            <div class="rodape">
+              <div class="spacer"></div>
+              <button type="submit" class="btn btn-primario">Lançar despesa</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FUNCIONÁRIOS ================= -->
+    <section id="aba-funcionarios" role="tabpanel" hidden>
+      <div class="grid-kpi grid-kpi-3">
+        <div class="card kpi"><div class="rotulo">Funcionários</div><div class="valor num" id="func-total">—</div><div class="extra">na equipe</div></div>
+        <div class="card kpi"><div class="rotulo">Presentes hoje</div><div class="valor num" id="func-presentes">—</div><div class="extra" id="func-presentes-extra">—</div></div>
+        <div class="card kpi"><div class="rotulo">Folha mensal</div><div class="valor num" id="func-folha">—</div><div class="extra">soma dos salários</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h2>Equipe</h2>
+        <p class="desc">Toque no botão para mudar a presença de hoje.</p>
+        <table class="tabela">
+          <thead><tr><th>Nome</th><th>Cargo</th><th>Turno</th><th class="dir">Salário</th><th>Hoje</th><th></th></tr></thead>
+          <tbody id="tabela-funcionarios"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Novo funcionário</h2>
+        <p class="desc">Entra na equipe e na folha mensal na hora.</p>
+        <form id="form-funcionario">
+          <div class="campos">
+            <div>
+              <label for="func-nome">Nome</label>
+              <input id="func-nome" type="text" placeholder="Nome completo" required autocomplete="off" />
+            </div>
+            <div>
+              <label for="func-cargo">Cargo</label>
+              <input id="func-cargo" type="text" placeholder="Ex.: Atendente" required autocomplete="off" />
+            </div>
+            <div>
+              <label for="func-turno">Turno</label>
+              <select id="func-turno"><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></select>
+            </div>
+            <div>
+              <label for="func-salario">Salário mensal (R$)</label>
+              <input id="func-salario" type="number" min="0" step="0.01" placeholder="0,00" required />
+            </div>
+          </div>
+          <div class="rodape">
+            <div class="spacer"></div>
+            <button type="submit" class="btn btn-primario">Cadastrar funcionário</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- estado (dados de exemplo, só nesta tela) ---------------- */
+  var seq = 100;
+  function novoId(){ return ++seq; }
+
+  var estado = {
+    caixa: 3260.55,
+    periodos: {
+      hoje:   { fat: 842.00,   vendas: 28 },
+      semana: { fat: 10162.00, vendas: 338 },
+      mes:    { fat: 18450.00, vendas: 612 }
+    },
+    periodoAtual: "mes",
+    ultimos7: [1185, 1240, 1320, 1475, 1890, 2210, 842],
+    categorias: { "Mercearia": 11240, "Bebidas": 3180, "Limpeza": 2210, "Higiene": 1820 },
+    produtos: [
+      { id:1,  nome:"Arroz branco 5 kg",        categoria:"Mercearia", preco:27.90, custo:21.50, estoque:42, minimo:15 },
+      { id:2,  nome:"Feijão carioca 1 kg",      categoria:"Mercearia", preco:8.49,  custo:6.20,  estoque:68, minimo:20 },
+      { id:3,  nome:"Café torrado 500 g",       categoria:"Mercearia", preco:18.90, custo:13.80, estoque:9,  minimo:12 },
+      { id:4,  nome:"Açúcar cristal 1 kg",      categoria:"Mercearia", preco:5.29,  custo:3.90,  estoque:54, minimo:20 },
+      { id:5,  nome:"Óleo de soja 900 ml",      categoria:"Mercearia", preco:7.99,  custo:5.90,  estoque:7,  minimo:18 },
+      { id:6,  nome:"Leite UHT integral 1 L",   categoria:"Mercearia", preco:5.49,  custo:4.10,  estoque:36, minimo:24 },
+      { id:7,  nome:"Farinha de mandioca 1 kg", categoria:"Mercearia", preco:9.90,  custo:7.00,  estoque:22, minimo:10 },
+      { id:8,  nome:"Refrigerante cola 2 L",    categoria:"Bebidas",   preco:9.49,  custo:6.80,  estoque:28, minimo:12 },
+      { id:9,  nome:"Sabão em pó 800 g",        categoria:"Limpeza",   preco:14.90, custo:10.50, estoque:16, minimo:8 },
+      { id:10, nome:"Sabonete 85 g",            categoria:"Higiene",   preco:3.29,  custo:2.10,  estoque:45, minimo:20 }
+    ],
+    vendas: [
+      { id:51, quando:"hoje, 09:42",  cliente:"Cliente do balcão", itens:"2× Café torrado 500 g",      pagamento:"Pix",      total:37.80 },
+      { id:52, quando:"hoje, 09:15",  cliente:"Dona Maria",        itens:"1× Arroz branco 5 kg",       pagamento:"Fiado",    total:27.90 },
+      { id:53, quando:"hoje, 08:37",  cliente:"Cliente do balcão", itens:"3× Leite UHT integral 1 L",  pagamento:"Dinheiro", total:16.47 },
+      { id:54, quando:"ontem, 17:58", cliente:"Seu Jorge",         itens:"1× Óleo de soja 900 ml",     pagamento:"Cartão",   total:7.99 },
+      { id:55, quando:"ontem, 16:20", cliente:"Cliente do balcão", itens:"2× Feijão carioca 1 kg",     pagamento:"Pix",      total:16.98 }
+    ],
+    lancamentos: [
+      { id:61, descricao:"Fiado — Dona Maria",          tipo:"receber", valor:86.40,  vencimento:"venceu ontem", situacao:"pendente" },
+      { id:62, descricao:"Fiado — Seu Jorge",           tipo:"receber", valor:54.00,  vencimento:"em 3 dias",    situacao:"pendente" },
+      { id:63, descricao:"Fornecedor de bebidas",       tipo:"pagar",   valor:640.00, vencimento:"hoje",         situacao:"pendente" },
+      { id:64, descricao:"Energia elétrica",            tipo:"pagar",   valor:312.80, vencimento:"amanhã",       situacao:"pendente" },
+      { id:65, descricao:"Aluguel do ponto",            tipo:"pagar",   valor:1200.00,vencimento:"em 5 dias",    situacao:"pendente" },
+      { id:66, descricao:"Vendas no Pix (hoje)",        tipo:"receber", valor:412.30, vencimento:"hoje",         situacao:"recebido" },
+      { id:67, descricao:"Compra de embalagens",        tipo:"pagar",   valor:96.00,  vencimento:"ontem",        situacao:"pago" }
+    ],
+    funcionarios: [
+      { id:71, nome:"Ana Paula Souza",  cargo:"Caixa",      turno:"Manhã", salario:1620, presenca:"presente" },
+      { id:72, nome:"Carlos Eduardo",   cargo:"Estoquista", turno:"Manhã", salario:1750, presenca:"presente" },
+      { id:73, nome:"Juliana Santos",   cargo:"Atendente",  turno:"Tarde", salario:1580, presenca:"presente" },
+      { id:74, nome:"Marcos Lima",      cargo:"Entregador", turno:"Tarde", salario:1900, presenca:"falta" },
+      { id:75, nome:"Fernanda Costa",   cargo:"Caixa",      turno:"Tarde", salario:1620, presenca:"presente" },
+      { id:76, nome:"Roberto Alves",    cargo:"Gerente",    turno:"Manhã", salario:2800, presenca:"presente" }
+    ],
+    filaSync: 0
+  };
+
+  /* ---------------- utilidades ---------------- */
+  var fmt = new Intl.NumberFormat("pt-BR", { style:"currency", currency:"BRL" });
+  function moeda(v){ return fmt.format(v); }
+  function moedaCurta(v){
+    if (v >= 1000) return (v/1000).toFixed(1).replace(".", ",") + " mil";
+    return String(Math.round(v));
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+  function produtoPorId(id){
+    for (var i=0;i<estado.produtos.length;i++) if (estado.produtos[i].id === id) return estado.produtos[i];
+    return null;
+  }
+  function totalPendente(tipo){
+    return estado.lancamentos.reduce(function(s,l){
+      return s + (l.tipo===tipo && l.situacao==="pendente" ? l.valor : 0);
+    }, 0);
+  }
+  function produtosBaixos(){
+    return estado.produtos.filter(function(p){ return p.estoque <= p.minimo; });
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("mostrar");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("mostrar"); }, 3400);
+  }
+
+  /* ---------------- conexão e fila de sincronização ---------------- */
+  function atualizarConexao(){
+    var online = navigator.onLine;
+    var badge = $("badge-conexao");
+    badge.classList.toggle("offline", !online);
+    $("texto-conexao").textContent = online ? "Online" : "Offline — registrando no aparelho";
+    var fila = $("texto-fila");
+    if (estado.filaSync > 0){
+      fila.hidden = false;
+      fila.textContent = "· " + estado.filaSync + (estado.filaSync === 1 ? " item aguardando sincronização" : " itens aguardando sincronização");
+    } else {
+      fila.hidden = true;
+      fila.textContent = "";
+    }
+    $("fila-dados").textContent = estado.filaSync > 0
+      ? "Agora: " + estado.filaSync + (estado.filaSync === 1 ? " item aguardando" : " itens aguardando") + " a internet voltar."
+      : "Agora: nada aguardando.";
+  }
+  function registrarSync(){
+    if (!navigator.onLine){
+      estado.filaSync++;
+      atualizarConexao();
+    }
+  }
+  window.addEventListener("offline", function(){
+    atualizarConexao();
+    toast("Sem internet. Pode continuar: fica registrado no aparelho e sincroniza depois.");
+  });
+  window.addEventListener("online", function(){
+    atualizarConexao();
+    if (estado.filaSync > 0){
+      var qtd = estado.filaSync;
+      $("texto-conexao").textContent = "Online — sincronizando…";
+      setTimeout(function(){
+        if (!navigator.onLine) { atualizarConexao(); return; }
+        estado.filaSync = 0;
+        atualizarConexao();
+        toast("Sincronizado: " + qtd + (qtd === 1 ? " item enviado" : " itens enviados") + " para a nuvem da conta do cliente.");
+      }, 900);
+    } else {
+      toast("Internet de volta.");
+    }
+  });
+
+  /* ---------------- abas ---------------- */
+  var titulos = {
+    painel:       ["Painel", "O comércio inteiro numa tela: faturamento, caixa e o que pede atenção."],
+    vendas:       ["Vendas", "Registre a venda: o estoque baixa e o financeiro acompanha."],
+    estoque:      ["Estoque", "O que tem na prateleira, o que está acabando e a entrada de mercadoria."],
+    financeiro:   ["Financeiro", "Caixa, fiado a receber e contas a pagar, sem caderneta."],
+    funcionarios: ["Funcionários", "Equipe, presença do dia e folha mensal."]
+  };
+  var botoesAba = document.querySelectorAll("[data-aba]");
+  botoesAba.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      botoesAba.forEach(function(b){ b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+      Object.keys(titulos).forEach(function(nome){
+        $("aba-" + nome).hidden = nome !== btn.dataset.aba;
+      });
+      $("titulo-aba").textContent = titulos[btn.dataset.aba][0];
+      $("sub-aba").textContent = titulos[btn.dataset.aba][1];
+      window.scrollTo({ top: 0 });
+    });
+  });
+  function irParaAba(nome){
+    document.querySelector('[data-aba="' + nome + '"]').click();
+  }
+
+  /* ---------------- período do painel ---------------- */
+  document.querySelectorAll("[data-periodo]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      estado.periodoAtual = btn.dataset.periodo;
+      document.querySelectorAll("[data-periodo]").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderPainel();
+    });
+  });
+
+  /* ---------------- renderizações ---------------- */
+  function alertas(){
+    var lista = [];
+    produtosBaixos().forEach(function(p){
+      lista.push({ texto: p.nome + " — só " + p.estoque + " em estoque (mínimo " + p.minimo + ")", aba:"estoque" });
+    });
+    estado.lancamentos.forEach(function(l){
+      if (l.situacao !== "pendente") return;
+      if (l.tipo === "pagar" && (l.vencimento === "hoje" || l.vencimento === "amanhã"))
+        lista.push({ texto: "Conta a pagar " + l.vencimento + ": " + l.descricao + " (" + moeda(l.valor) + ")", aba:"financeiro" });
+      if (l.tipo === "receber" && l.vencimento.indexOf("venceu") === 0)
+        lista.push({ texto: l.descricao + " " + l.vencimento + " (" + moeda(l.valor) + ")", aba:"financeiro" });
+    });
+    return lista;
+  }
+
+  function renderPainel(){
+    var rotulos = { hoje:"Faturamento de hoje", semana:"Faturamento dos últimos 7 dias", mes:"Faturamento do mês" };
+    var p = estado.periodos[estado.periodoAtual];
+    $("kpi-fat-rotulo").textContent = rotulos[estado.periodoAtual];
+    $("kpi-faturamento").textContent = moeda(p.fat);
+    $("kpi-vendas-qtd").textContent = p.vendas + " vendas no período";
+    $("kpi-ticket").textContent = moeda(p.vendas ? p.fat / p.vendas : 0);
+    $("kpi-caixa").textContent = moeda(estado.caixa);
+    $("kpi-caixa-extra").textContent = "a receber " + moeda(totalPendente("receber")) + " · a pagar " + moeda(totalPendente("pagar"));
+    var al = alertas();
+    $("kpi-alertas").textContent = al.length;
+    $("kpi-alertas-extra").textContent = produtosBaixos().length + " itens em estoque baixo";
+
+    /* gráfico dos últimos 7 dias */
+    var dias = ["dom","seg","ter","qua","qui","sex","sáb"];
+    var hoje = new Date();
+    var max = Math.max.apply(null, estado.ultimos7.concat([1]));
+    $("grafico-semana").innerHTML = estado.ultimos7.map(function(v, i){
+      var d = new Date(hoje); d.setDate(hoje.getDate() - (6 - i));
+      var ehHoje = i === 6;
+      return '<div class="barra-col' + (ehHoje ? " hoje" : "") + '">' +
+        '<span class="barra-valor num">' + moedaCurta(v) + '</span>' +
+        '<div class="barra" style="height:' + Math.max(4, Math.round(v / max * 118)) + 'px" title="' + moeda(v) + '"></div>' +
+        '<span class="barra-dia">' + (ehHoje ? "hoje" : dias[d.getDay()]) + '</span></div>';
+    }).join("");
+
+    $("lista-atencao").innerHTML = al.length ? al.slice(0, 6).map(function(a){
+      return '<li><span class="icone-alerta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r="0.6" fill="currentColor"/></svg></span>' +
+        '<div class="cresce"><div class="titulo" style="font-weight:500">' + esc(a.texto) + '</div></div>' +
+        '<button type="button" class="btn btn-pequeno" data-ir="' + a.aba + '">Ver</button></li>';
+    }).join("") : '<li><div class="cresce">Nada pedindo atenção agora.</div></li>';
+
+    $("lista-ultimas-vendas").innerHTML = estado.vendas.slice(0, 4).map(function(v){
+      return '<li><div class="cresce"><div class="titulo">' + esc(v.itens) + '</div>' +
+        '<div class="miudo">' + esc(v.cliente) + ' · ' + esc(v.quando) + '</div></div>' +
+        '<span class="selo ' + (v.pagamento === "Fiado" ? "atencao" : "ok") + '">' + esc(v.pagamento) + '</span>' +
+        '<strong class="num">' + moeda(v.total) + '</strong></li>';
+    }).join("");
+
+    var totalCat = Object.keys(estado.categorias).reduce(function(s,k){ return s + estado.categorias[k]; }, 0) || 1;
+    $("lista-categorias").innerHTML = Object.keys(estado.categorias)
+      .sort(function(a,b){ return estado.categorias[b] - estado.categorias[a]; })
+      .map(function(k){
+        var pct = Math.round(estado.categorias[k] / totalCat * 100);
+        return '<div class="cat-linha"><span>' + esc(k) + '</span>' +
+          '<span class="cat-trilho"><span class="cat-preenche" style="display:block;width:' + pct + '%"></span></span>' +
+          '<span class="num" style="text-align:right">' + pct + '%</span></div>';
+      }).join("");
+  }
+
+  function renderVendas(){
+    $("resumo-hoje-fat").textContent = moeda(estado.periodos.hoje.fat);
+    $("resumo-hoje-qtd").textContent = estado.periodos.hoje.vendas;
+    $("resumo-fiado").textContent = moeda(totalPendente("receber"));
+    $("resumo-caixa").textContent = moeda(estado.caixa);
+    $("tabela-vendas").innerHTML = estado.vendas.map(function(v){
+      return '<tr><td data-rotulo="Quando">' + esc(v.quando) + '</td>' +
+        '<td data-rotulo="Cliente" class="nome-cel">' + esc(v.cliente) + '</td>' +
+        '<td data-rotulo="Itens">' + esc(v.itens) + '</td>' +
+        '<td data-rotulo="Pagamento"><span class="selo ' + (v.pagamento === "Fiado" ? "atencao" : "ok") + '">' + esc(v.pagamento) + '</span></td>' +
+        '<td data-rotulo="Total" class="dir num"><strong>' + moeda(v.total) + '</strong></td></tr>';
+    }).join("");
+  }
+
+  function renderEstoque(){
+    var termo = ($("estoque-busca").value || "").toLowerCase();
+    var valorTotal = estado.produtos.reduce(function(s,p){ return s + p.preco * p.estoque; }, 0);
+    $("estoque-qtd-produtos").textContent = estado.produtos.length;
+    $("estoque-valor").textContent = moeda(valorTotal);
+    $("estoque-baixos").textContent = produtosBaixos().length;
+    var visiveis = estado.produtos.filter(function(p){
+      return !termo || (p.nome + " " + p.categoria).toLowerCase().indexOf(termo) !== -1;
+    });
+    $("tabela-produtos").innerHTML = visiveis.length ? visiveis.map(function(p){
+      var baixo = p.estoque <= p.minimo;
+      return '<tr><td class="nome-cel">' + esc(p.nome) + '</td>' +
+        '<td data-rotulo="Categoria">' + esc(p.categoria) + '</td>' +
+        '<td data-rotulo="Preço" class="dir num">' + moeda(p.preco) + '</td>' +
+        '<td data-rotulo="Estoque" class="dir num"><strong>' + p.estoque + '</strong></td>' +
+        '<td data-rotulo="Mínimo" class="dir num">' + p.minimo + '</td>' +
+        '<td data-rotulo="Situação"><span class="selo ' + (p.estoque === 0 ? "perigo" : baixo ? "atencao" : "ok") + '">' +
+          (p.estoque === 0 ? "Acabou" : baixo ? "Repor" : "Em dia") + '</span></td></tr>';
+    }).join("") : '<tr><td class="sem-rotulo" colspan="6">Nenhum produto com esse nome.</td></tr>';
+  }
+
+  function renderFinanceiro(){
+    var receber = totalPendente("receber"), pagar = totalPendente("pagar");
+    $("fin-caixa").textContent = moeda(estado.caixa);
+    $("fin-receber").textContent = moeda(receber);
+    $("fin-pagar").textContent = moeda(pagar);
+    $("fin-previsto").textContent = moeda(estado.caixa + receber - pagar);
+    var ordem = { pendente:0, recebido:1, pago:1 };
+    var lista = estado.lancamentos.slice().sort(function(a,b){ return ordem[a.situacao] - ordem[b.situacao]; });
+    $("lista-lancamentos").innerHTML = lista.map(function(l){
+      var pendente = l.situacao === "pendente";
+      var selo = pendente
+        ? '<span class="selo ' + (l.tipo === "receber" ? "info" : "atencao") + '">' + (l.tipo === "receber" ? "A receber" : "A pagar") + '</span>'
+        : '<span class="selo ok">' + (l.situacao === "recebido" ? "Recebido" : "Pago") + '</span>';
+      var botao = pendente
+        ? '<button type="button" class="btn btn-pequeno" data-baixa="' + l.id + '">' + (l.tipo === "receber" ? "Recebi" : "Paguei") + '</button>'
+        : "";
+      return '<li><div class="cresce"><div class="titulo">' + esc(l.descricao) + '</div>' +
+        '<div class="miudo">vencimento: ' + esc(l.vencimento) + '</div></div>' + selo +
+        '<strong class="num">' + (l.tipo === "pagar" ? "− " : "+ ") + moeda(l.valor) + '</strong>' + botao + '</li>';
+    }).join("");
+  }
+
+  function renderFuncionarios(){
+    var presentes = estado.funcionarios.filter(function(f){ return f.presenca === "presente"; }).length;
+    var folha = estado.funcionarios.reduce(function(s,f){ return s + f.salario; }, 0);
+    $("func-total").textContent = estado.funcionarios.length;
+    $("func-presentes").textContent = presentes;
+    $("func-presentes-extra").textContent = "de " + estado.funcionarios.length + " na equipe";
+    $("func-folha").textContent = moeda(folha);
+    var rotulo = { presente:"Presente", falta:"Faltou", folga:"Folga" };
+    var classe = { presente:"ok", falta:"perigo", folga:"info" };
+    $("tabela-funcionarios").innerHTML = estado.funcionarios.map(function(f){
+      return '<tr><td class="nome-cel">' + esc(f.nome) + '</td>' +
+        '<td data-rotulo="Cargo">' + esc(f.cargo) + '</td>' +
+        '<td data-rotulo="Turno">' + esc(f.turno) + '</td>' +
+        '<td data-rotulo="Salário" class="dir num">' + moeda(f.salario) + '</td>' +
+        '<td data-rotulo="Hoje"><span class="selo ' + classe[f.presenca] + '">' + rotulo[f.presenca] + '</span></td>' +
+        '<td class="sem-rotulo"><button type="button" class="btn btn-pequeno" data-presenca="' + f.id + '">Mudar presença</button></td></tr>';
+    }).join("");
+  }
+
+  function preencherSelects(){
+    [["venda-produto", true], ["entrada-produto", false]].forEach(function(par){
+      var sel = $(par[0]);
+      var atual = sel.value;
+      sel.innerHTML = estado.produtos.map(function(p){
+        var rotulo = p.nome + " — " + moeda(p.preco) + " (" + p.estoque + " em estoque)";
+        var desabilitado = par[1] && p.estoque === 0 ? " disabled" : "";
+        return '<option value="' + p.id + '"' + desabilitado + '>' + esc(rotulo) + '</option>';
+      }).join("");
+      if (atual && produtoPorId(Number(atual))) sel.value = atual;
+    });
+    atualizarTotalVenda();
+    atualizarTotalEntrada();
+  }
+
+  function renderTudo(){
+    renderPainel(); renderVendas(); renderEstoque(); renderFinanceiro(); renderFuncionarios();
+    preencherSelects(); atualizarConexao();
+  }
+
+  /* ---------------- venda ---------------- */
+  function atualizarTotalVenda(){
+    var p = produtoPorId(Number($("venda-produto").value));
+    var qtd = Math.max(0, parseInt($("venda-qtd").value, 10) || 0);
+    $("venda-total").textContent = moeda(p ? p.preco * qtd : 0);
+  }
+  function atualizarTotalEntrada(){
+    var p = produtoPorId(Number($("entrada-produto").value));
+    var qtd = Math.max(0, parseInt($("entrada-qtd").value, 10) || 0);
+    $("entrada-total").textContent = moeda(p ? p.custo * qtd : 0);
+  }
+  $("venda-produto").addEventListener("change", atualizarTotalVenda);
+  $("venda-qtd").addEventListener("input", atualizarTotalVenda);
+  $("entrada-produto").addEventListener("change", atualizarTotalEntrada);
+  $("entrada-qtd").addEventListener("input", atualizarTotalEntrada);
+  $("estoque-busca").addEventListener("input", renderEstoque);
+
+  $("form-venda").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var p = produtoPorId(Number($("venda-produto").value));
+    var qtd = parseInt($("venda-qtd").value, 10) || 0;
+    var pagamento = $("venda-pagamento").value;
+    var cliente = $("venda-cliente").value.trim() || "Cliente do balcão";
+    if (!p || qtd < 1){ toast("Escolha o produto e a quantidade."); return; }
+    if (qtd > p.estoque){
+      toast("Só há " + p.estoque + " de " + p.nome + " em estoque.");
+      return;
+    }
+    var total = p.preco * qtd;
+    p.estoque -= qtd;
+    ["hoje","semana","mes"].forEach(function(k){
+      estado.periodos[k].fat += total;
+      estado.periodos[k].vendas += 1;
+    });
+    estado.ultimos7[6] += total;
+    estado.categorias[p.categoria] = (estado.categorias[p.categoria] || 0) + total;
+    var agora = new Date();
+    var hora = String(agora.getHours()).padStart(2,"0") + ":" + String(agora.getMinutes()).padStart(2,"0");
+    estado.vendas.unshift({
+      id: novoId(), quando: "hoje, " + hora, cliente: cliente,
+      itens: qtd + "× " + p.nome, pagamento: pagamento, total: total
+    });
+    if (pagamento === "Fiado"){
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: "Fiado — " + cliente, tipo: "receber",
+        valor: total, vencimento: "em 7 dias", situacao: "pendente"
+      });
+      toast("Venda no fiado registrada: " + moeda(total) + " entrou no a receber de " + cliente + ".");
+    } else {
+      estado.caixa += total;
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: "Venda — " + p.nome + " (" + pagamento + ")", tipo: "receber",
+        valor: total, vencimento: "hoje", situacao: "recebido"
+      });
+      toast("Venda registrada: " + moeda(total) + " no caixa e estoque baixado.");
+    }
+    registrarSync();
+    $("venda-qtd").value = 1;
+    $("venda-cliente").value = "";
+    renderTudo();
+  });
+
+  /* ---------------- estoque: entrada e novo produto ---------------- */
+  $("form-entrada").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var p = produtoPorId(Number($("entrada-produto").value));
+    var qtd = parseInt($("entrada-qtd").value, 10) || 0;
+    if (!p || qtd < 1){ toast("Escolha o produto e a quantidade que chegou."); return; }
+    var custoTotal = p.custo * qtd;
+    p.estoque += qtd;
+    if ($("entrada-pagamento").value === "pago"){
+      estado.caixa -= custoTotal;
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: "Compra — " + p.nome, tipo: "pagar",
+        valor: custoTotal, vencimento: "hoje", situacao: "pago"
+      });
+      toast("Entrada registrada: +" + qtd + " de " + p.nome + ", " + moeda(custoTotal) + " saiu do caixa.");
+    } else {
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: "Compra — " + p.nome, tipo: "pagar",
+        valor: custoTotal, vencimento: "em 30 dias", situacao: "pendente"
+      });
+      toast("Entrada registrada: +" + qtd + " de " + p.nome + ", " + moeda(custoTotal) + " virou conta a pagar.");
+    }
+    registrarSync();
+    renderTudo();
+  });
+
+  $("form-produto").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var nome = $("produto-nome").value.trim();
+    var preco = parseFloat($("produto-preco").value);
+    var custo = parseFloat($("produto-custo").value);
+    if (!nome || !(preco > 0) || !(custo >= 0)){ toast("Preencha nome, preço e custo do produto."); return; }
+    estado.produtos.push({
+      id: novoId(), nome: nome, categoria: $("produto-categoria").value,
+      preco: preco, custo: custo,
+      estoque: Math.max(0, parseInt($("produto-estoque").value, 10) || 0),
+      minimo: Math.max(0, parseInt($("produto-minimo").value, 10) || 0)
+    });
+    registrarSync();
+    toast("Produto cadastrado: " + nome + " já aparece nas vendas.");
+    ev.target.reset();
+    $("produto-estoque").value = 0;
+    $("produto-minimo").value = 5;
+    renderTudo();
+  });
+
+  /* ---------------- financeiro: despesa e baixa ---------------- */
+  $("form-despesa").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var descricao = $("despesa-descricao").value.trim();
+    var valor = parseFloat($("despesa-valor").value);
+    if (!descricao || !(valor > 0)){ toast("Preencha a descrição e o valor da despesa."); return; }
+    if ($("despesa-situacao").value === "pago"){
+      estado.caixa -= valor;
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: descricao, tipo: "pagar",
+        valor: valor, vencimento: "hoje", situacao: "pago"
+      });
+      toast("Despesa lançada e paga: " + moeda(valor) + " saiu do caixa.");
+    } else {
+      estado.lancamentos.unshift({
+        id: novoId(), descricao: descricao, tipo: "pagar",
+        valor: valor, vencimento: $("despesa-vencimento").value, situacao: "pendente"
+      });
+      toast("Despesa lançada: " + moeda(valor) + " entrou no a pagar.");
+    }
+    registrarSync();
+    ev.target.reset();
+    renderTudo();
+  });
+
+  document.addEventListener("click", function(ev){
+    var ir = ev.target.closest("[data-ir]");
+    if (ir){ irParaAba(ir.dataset.ir); return; }
+
+    var baixa = ev.target.closest("[data-baixa]");
+    if (baixa){
+      var id = Number(baixa.dataset.baixa);
+      var l = estado.lancamentos.filter(function(x){ return x.id === id; })[0];
+      if (!l || l.situacao !== "pendente") return;
+      if (l.tipo === "receber"){
+        l.situacao = "recebido";
+        estado.caixa += l.valor;
+        toast("Recebido: " + moeda(l.valor) + " entrou no caixa.");
+      } else {
+        l.situacao = "pago";
+        estado.caixa -= l.valor;
+        toast("Pago: " + moeda(l.valor) + " saiu do caixa.");
+      }
+      registrarSync();
+      renderTudo();
+      return;
+    }
+
+    var pres = ev.target.closest("[data-presenca]");
+    if (pres){
+      var fid = Number(pres.dataset.presenca);
+      var f = estado.funcionarios.filter(function(x){ return x.id === fid; })[0];
+      if (!f) return;
+      var ciclo = { presente:"falta", falta:"folga", folga:"presente" };
+      f.presenca = ciclo[f.presenca];
+      registrarSync();
+      renderFuncionarios();
+      toast(f.nome + ": " + { presente:"presente hoje", falta:"faltou hoje", folga:"de folga hoje" }[f.presenca] + ".");
+    }
+  });
+
+  /* ---------------- funcionários ---------------- */
+  $("form-funcionario").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var nome = $("func-nome").value.trim();
+    var cargo = $("func-cargo").value.trim();
+    var salario = parseFloat($("func-salario").value);
+    if (!nome || !cargo || !(salario >= 0)){ toast("Preencha nome, cargo e salário."); return; }
+    estado.funcionarios.push({
+      id: novoId(), nome: nome, cargo: cargo,
+      turno: $("func-turno").value, salario: salario, presenca: "presente"
+    });
+    registrarSync();
+    toast("Funcionário cadastrado: " + nome + " entrou na equipe e na folha.");
+    ev.target.reset();
+    renderTudo();
+  });
+
+  /* ---------------- exportar CSV ---------------- */
+  function campoCSV(v){
+    var s = String(v);
+    if (/[";\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function numeroCSV(v){ return v.toFixed(2).replace(".", ","); }
+  $("btn-exportar").addEventListener("click", function(){
+    var linhas = [];
+    linhas.push("ERP Genérico — dados de exemplo (protótipo)");
+    linhas.push("");
+    linhas.push("PRODUTOS");
+    linhas.push(["Produto","Categoria","Preço de venda (R$)","Custo (R$)","Estoque","Estoque mínimo"].join(";"));
+    estado.produtos.forEach(function(p){
+      linhas.push([campoCSV(p.nome), campoCSV(p.categoria), numeroCSV(p.preco), numeroCSV(p.custo), p.estoque, p.minimo].join(";"));
+    });
+    linhas.push("");
+    linhas.push("VENDAS RECENTES");
+    linhas.push(["Quando","Cliente","Itens","Pagamento","Total (R$)"].join(";"));
+    estado.vendas.forEach(function(v){
+      linhas.push([campoCSV(v.quando), campoCSV(v.cliente), campoCSV(v.itens), campoCSV(v.pagamento), numeroCSV(v.total)].join(";"));
+    });
+    linhas.push("");
+    linhas.push("LANÇAMENTOS FINANCEIROS");
+    linhas.push(["Descrição","Tipo","Valor (R$)","Vencimento","Situação"].join(";"));
+    estado.lancamentos.forEach(function(l){
+      linhas.push([campoCSV(l.descricao), l.tipo === "receber" ? "A receber" : "A pagar",
+        numeroCSV(l.valor), campoCSV(l.vencimento), campoCSV(l.situacao)].join(";"));
+    });
+    linhas.push("");
+    linhas.push("FUNCIONÁRIOS");
+    linhas.push(["Nome","Cargo","Turno","Salário mensal (R$)","Presença hoje"].join(";"));
+    estado.funcionarios.forEach(function(f){
+      linhas.push([campoCSV(f.nome), campoCSV(f.cargo), campoCSV(f.turno), numeroCSV(f.salario), campoCSV(f.presenca)].join(";"));
+    });
+
+    var blob = new Blob(["\ufeff" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "erp-dados-exemplo.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast("CSV baixado: produtos, vendas, lançamentos e funcionários.");
+  });
+
+  renderTudo();
+})();
+</script>
+</body>
+</html>
